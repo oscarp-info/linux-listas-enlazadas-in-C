@@ -1,0 +1,4 @@
+*.o
+*.exe
+/src/19_gestion_alumnos/gestion_alumnos
+/src/19_gestion_alumnos/data/alumnos.dat
