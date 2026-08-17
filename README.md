@@ -27,92 +27,313 @@ como Valgrind para verificar que no haya pérdidas de memoria.
 
 ## Índice de la guía
 
-1. **El dato, el nodo y el enlace**
-   - Limitaciones de un array para inserciones y borrados.
-   - `DATA`: el dato que queremos almacenar.
-   - Estructura autoreferenciada `NODO`: un `DATA` + puntero al siguiente nodo.
-   - Crear, enlazar y liberar manualmente dos nodos, paso por paso.
-   - Ejemplo: `01_nodo_y_enlace.c`.
+1. El dato, el nodo y el enlace.
+2. Primera lista simple.
+3. Crear y destruir nodos de forma segura.
+4. Inserciones.
+5. Búsquedas y consultas.
+6. Eliminaciones.
+7. Operaciones de práctica.
+8. Listas con datos compuestos.
+9. Extensiones.
+10. Detalle de los ejemplos.
+11. Proyecto integrador: gestión persistente de alumnos.
+12. Autoevaluación y desafíos opcionales.
 
-2. **Primera lista simple**
-   - El puntero `head` (cabeza de la lista).
-   - Lista vacía: `head == NULL`.
-   - Recorrido con un puntero auxiliar.
-   - Ejemplo: `02_insertar_e_imprimir.c`.
+## Guía paso a paso según el índice
 
-3. **Crear y destruir nodos de forma segura**
-   - Función `crear_nodo` y validación de `malloc`.
-   - Función `liberar_lista`.
-   - Verificación con Valgrind como práctica recomendada en Linux.
-   - Ejemplos: desde `02_insertar_e_imprimir.c`.
+Esta es la ruta principal de lectura. Los archivos de `src/` son ejemplos
+independientes y se consultan en el orden indicado en cada sección.
 
-4. **Inserciones**
-   - Insertar al inicio.
-   - Insertar al final.
-   - Insertar después de un valor o en una posición dada.
-   - Cuándo una función recibe `NODO *` y cuándo `NODO **`.
-   - Ejemplos: `03_insertar_inicio.c`, `02_insertar_e_imprimir.c`,
-     `10_insertar_despues_de_id.c` y `11_insertar_en_posicion.c`.
+### 1. El dato, el nodo y el enlace
 
-5. **Búsquedas y consultas**
-   - Buscar un valor.
-   - Contar nodos.
-   - Sumar, calcular máximo y filtrar datos.
-   - Ejemplos: `04_buscar_por_id.c`, `05_contar_nodos.c`,
-     `12_maximo_por_id.c`, `13_sumar_notas.c` y `14_mostrar_aprobados.c`.
+Un array reserva sus elementos en posiciones contiguas de memoria. Esto hace
+que acceder por índice sea muy rápido, pero insertar o eliminar en el medio
+obliga a desplazar elementos. Además, un array estático tiene una capacidad
+fija; uno dinámico puede crecer con `realloc`, pero el bloque completo puede
+tener que moverse.
 
-6. **Eliminaciones**
-   - Eliminar el primero.
-   - Eliminar por identificador.
-   - Casos límite: lista vacía, único nodo y nodo inexistente.
-   - Ejemplos: `06_eliminar_primero.c` y `07_eliminar_por_id.c`.
+Una lista enlazada reserva cada elemento por separado. Los nodos no necesitan
+estar juntos en memoria: se conectan mediante direcciones.
 
-7. **Operaciones de práctica**
-   - Invertir la lista.
-   - Insertar ordenado.
-   - Desafíos opcionales: eliminar repetidos; copiar, concatenar o separar una
-     lista.
-   - Ejemplos: `08_insertar_ordenado.c` y `09_invertir_lista.c`.
+```text
+Array:  [Ana][Bruno][Carla]       posiciones contiguas
 
-8. **Listas con datos compuestos**
-   - Un nodo que contiene una estructura `Alumno`, `Producto` o `Paciente`.
-   - Alta, búsqueda y baja por identificador.
-   - Ejemplos: `13_sumar_notas.c`, `14_mostrar_aprobados.c` y
-     `15_gestion_alumnos.c`.
+Lista:  [Ana | next] -> [Bruno | next] -> [Carla | NULL]
+        nodos que pueden vivir en direcciones distintas
+```
 
-9. **Extensiones**
-   - Pila y cola con listas simples.
-   - Listas circulares (opcional).
-   - Ejemplos: `16_pila.c`, `17_cola.c` y `18_lista_circular.c`.
+La separación entre el dato y el enlace es deliberada:
 
-## Ruta de ejercicios incrementales
+```c
+typedef struct {
+    int id;
+    char nombre[NOMBRE_MAX];
+} DATA;
 
-Los números de archivo reflejan el orden en que fueron creados. La siguiente
-tabla indica el **orden conceptual recomendado de lectura y práctica**, que
-agrupa esos ejemplos según el índice anterior.
+typedef struct Nodo {
+    DATA data;
+    struct Nodo *next;
+} NODO;
+```
 
-| Bloque | Paso | Ejercicio |
-| --- | --- | --- |
-| 1 | Comprender el enlace | `01_nodo_y_enlace.c`: crear y enlazar manualmente dos nodos. |
-| 2 y 3 | Crear, destruir y recorrer | `02_insertar_e_imprimir.c`: `crear_nodo`, `insertar_final`, impresión y liberación. |
-| 4 | Insertar al inicio | `03_insertar_inicio.c`: modificar `head` con `NODO **head`. |
-| 4 | Insertar después de un ID | `10_insertar_despues_de_id.c`: buscar una referencia y enlazar después. |
-| 4 | Insertar por posición | `11_insertar_en_posicion.c`: insertar al inicio, en el medio o al final. |
-| 5 | Buscar por ID | `04_buscar_por_id.c`: tratar el resultado `NULL`. |
-| 5 | Contar nodos | `05_contar_nodos.c`: consultar una lista vacía y una lista con datos. |
-| 5 | Obtener el máximo | `12_maximo_por_id.c`: identificar el nodo con mayor ID. |
-| 5 | Sumar y filtrar | `13_sumar_notas.c` y `14_mostrar_aprobados.c`: consultas sobre notas. |
-| 6 | Borrar el inicio | `06_eliminar_primero.c`: avanzar `head` y liberar el nodo eliminado. |
-| 6 | Borrar por ID | `07_eliminar_por_id.c`: usar `anterior` y `actual`. |
-| 7 | Insertar ordenado | `08_insertar_ordenado.c`: mantener el orden según el ID. |
-| 7 | Invertir la lista | `09_invertir_lista.c`: reenlazar con `anterior`, `actual` y `siguiente`. |
-| 8 | Integrar alumnos | `15_gestion_alumnos.c`: alta, consulta, baja y consultas de notas. |
-| 9 | Pila | `16_pila.c`: implementar `push` y `pop` con una lista simple. |
-| 9 | Cola | `17_cola.c`: implementar `enqueue` y `dequeue` con `front` y `rear`. |
-| 9 | Lista circular | `18_lista_circular.c`: recorrer y liberar una lista cuyo último nodo apunta al primero. |
-| Proyecto | Gestión persistente | `19_gestion_alumnos/`: menú modular con guardado y recuperación CSV. |
+`DATA` modela la información de la aplicación; `NODO` aporta la estructura de
+la lista. El primer ejemplo crea dos nodos manualmente, los enlaza y los libera:
+`src/01_nodo_y_enlace.c`.
 
-## Primer concepto: el enlace
+### 2. Primera lista simple
+
+La lista se representa con un puntero al primer nodo:
+
+```c
+NODO *head = NULL;
+```
+
+Cuando `head` vale `NULL`, la lista está vacía. Para recorrerla sin perder el
+inicio se usa un puntero auxiliar:
+
+```c
+const NODO *actual = head;
+
+while (actual != NULL) {
+    /* Usar actual->data. */
+    actual = actual->next;
+}
+```
+
+El recorrido de una lista simple es siempre **secuencial**: comienza en
+`head`, avanza de nodo en nodo mediante `next` y termina cuando el siguiente
+enlace es `NULL`.
+
+```text
+head -> [nodo 1] -> [nodo 2] -> [nodo 3] -> NULL
+          actual      actual      actual
+```
+
+No existe acceso directo por posición como en un array. Para obtener el tercer
+nodo, por ejemplo, primero hay que pasar por el primero y el segundo. Por eso
+buscar, contar, imprimir o llegar al último nodo requieren recorrer la lista
+desde `head` hacia adelante.
+
+El ejemplo `src/02_insertar_e_imprimir.c` incorpora `head`, el recorrido y la
+impresión de la lista completa.
+
+### 3. Crear y destruir nodos de forma segura
+
+La creación se concentra en una función. Si `malloc` falla, la función devuelve
+`NULL`; quien la llama decide cómo informar el error y liberar lo que ya se
+haya creado.
+
+```c
+NODO *nuevo = malloc(sizeof *nuevo);
+
+if (nuevo == NULL) {
+    return NULL;
+}
+```
+
+Al terminar, cada nodo reservado debe liberarse una única vez. `liberar_lista`
+recorre todos los enlaces y deja `head` en `NULL`. Estas funciones aparecen
+desde `src/02_insertar_e_imprimir.c` y se reutilizan en los ejemplos siguientes.
+
+Una **fuga de memoria** ocurre cuando el programa reserva memoria con `malloc`
+pero termina sin llamar a `free` para liberarla. En una lista enlazada, cada
+nodo creado debe liberarse; si se pierde su dirección o se olvida liberarlo, el
+programa ya no puede recuperar esa memoria hasta que finaliza. En programas que
+permanecen ejecutándose, esas fugas pueden acumularse.
+
+En Linux, comprobá las fugas del ejemplo `src/02_insertar_e_imprimir.c` con
+Valgrind:
+
+```bash
+valgrind --leak-check=full ./02_insertar_e_imprimir
+```
+
+#### Instalar Valgrind en Debian o Ubuntu
+
+Desde una terminal, actualizá la información de los paquetes e instalalo:
+
+```bash
+sudo apt update
+sudo apt install valgrind
+```
+
+Podés confirmar que quedó disponible con:
+
+```bash
+valgrind --version
+```
+
+Después compilá el ejemplo 02 y ejecutalo con Valgrind. Desde `src/`:
+
+```bash
+make 02_insertar_e_imprimir
+valgrind --leak-check=full --show-leak-kinds=all ./02_insertar_e_imprimir
+```
+
+Al final del informe, el objetivo es que Valgrind indique que todos los bloques
+del heap fueron liberados y que no hay errores de memoria.
+
+### 4. Inserciones
+
+La inserción depende de la posición, pero siempre conserva un principio: antes
+de perder un enlace, se guarda la dirección que hace falta para conservar el
+resto de la lista.
+
+- Al inicio se actualiza la cabeza, por eso recibe `NODO **head`:
+
+  ```c
+  nuevo->next = *head;
+  *head = nuevo;
+  ```
+
+  Ver `src/03_insertar_inicio.c`.
+
+- Al final se recorre hasta el último nodo y se conecta `actual->next` con el
+  nuevo nodo. Ver `src/02_insertar_e_imprimir.c`.
+
+- Después de un ID se modifica el enlace del nodo de referencia; `head` no
+  cambia. Ver `src/10_insertar_despues_de_id.c`.
+
+- En una posición se trata especialmente el índice `0`, porque modifica
+  `head`. Ver `src/11_insertar_en_posicion.c`.
+
+### 5. Búsquedas y consultas
+
+Estas operaciones recorren la lista, pero no cambian sus enlaces. Por eso sus
+parámetros suelen ser `const NODO *head`.
+
+- Buscar por ID devuelve un nodo o `NULL`: `src/04_buscar_por_id.c`.
+- Contar nodos devuelve un `size_t`: `src/05_contar_nodos.c`.
+- Obtener el mayor ID conserva un puntero al máximo encontrado:
+  `src/12_maximo_por_id.c`.
+- Sumar notas y filtrar aprobados muestran que `DATA` puede representar un
+  alumno: `src/13_sumar_notas.c` y `src/14_mostrar_aprobados.c`.
+
+### 6. Eliminaciones
+
+Eliminar exige desenlazar el nodo antes de liberarlo. Nunca se debe llamar a
+`free` y después intentar acceder a `next`: una vez liberado, ese nodo ya no se
+puede usar.
+
+Una función de eliminación debe cubrir estos casos:
+
+| Caso | Qué debe ocurrir |
+| --- | --- |
+| Lista vacía | No hay nodo para liberar; la función informa que no pudo eliminar. |
+| Primer nodo | `head` debe avanzar al segundo nodo antes de liberar el primero. |
+| Nodo intermedio | El nodo anterior debe apuntar al siguiente del nodo eliminado. |
+| Último nodo | El nodo anterior debe terminar apuntando a `NULL`. |
+| Único nodo | Luego de eliminarlo, `head` debe quedar en `NULL`. |
+| ID inexistente | La lista debe quedar exactamente igual y no se debe liberar nada. |
+
+Para el caso del primer nodo, la secuencia es:
+
+```c
+NODO *eliminado = *head;
+*head = eliminado->next;
+free(eliminado);
+```
+
+Para eliminar por ID que no sea el primero se necesitan dos punteros:
+
+- `anterior`: conserva el nodo que quedará antes del eliminado.
+- `actual`: recorre el nodo que se está evaluando.
+
+```c
+anterior->next = actual->next;
+free(actual);
+```
+
+Por ejemplo, al eliminar Bruno de esta lista:
+
+```text
+Ana -> Bruno -> Carla -> NULL
+```
+
+`anterior` apunta a Ana y `actual` a Bruno. Después de enlazar
+`anterior->next` con `actual->next`, la lista queda así antes de liberar Bruno:
+
+```text
+Ana -> Carla -> NULL
+```
+
+Los casos de lista vacía y primer nodo se practican en
+`src/06_eliminar_primero.c`; la eliminación por ID, incluidos nodo intermedio,
+único nodo e ID inexistente, se practican en `src/07_eliminar_por_id.c`.
+
+### 7. Operaciones de práctica
+
+Estas operaciones consolidan el control de enlaces:
+
+- Insertar ordenado: `src/08_insertar_ordenado.c`.
+- Invertir toda la lista usando `anterior`, `actual` y `siguiente`:
+  `src/09_invertir_lista.c`.
+
+Los desafíos opcionales de ampliación se presentan al final de la
+autoevaluación.
+
+### 8. Listas con datos compuestos
+
+El proyecto `src/15_gestion_alumnos/` aplica la lista a alumnos con `id`,
+`nombre` y `nota`. Reúne alta, búsqueda, actualización, baja, promedio y
+filtros. También separa el código en `main.c`, `lista_alumnos.h` y
+`lista_alumnos.c`.
+
+### 9. Extensiones
+
+Las extensiones reutilizan el mismo concepto de nodo, pero cambian las reglas
+de inserción, extracción o recorrido. No son estructuras totalmente nuevas:
+son formas distintas de usar una lista enlazada.
+
+| Estructura | Referencias principales | Regla | Uso típico |
+| --- | --- | --- | --- |
+| Pila | `top` | LIFO: el último que entra es el primero que sale. | Deshacer acciones, historial de llamadas, evaluación de expresiones. |
+| Cola | `front` y `rear` | FIFO: el primero que entra es el primero que sale. | Turnos, tareas pendientes, mensajes o impresión. |
+| Lista circular | `head` | El último nodo vuelve al primero. | Recorridos repetitivos, turnos rotativos o planificadores simples. |
+
+#### Pila
+
+Una pila usa el inicio de la lista como única zona de trabajo. `push` agrega un
+nodo al comienzo y `pop` elimina el primer nodo; por eso ambas operaciones son
+rápidas y no necesitan recorrer la lista.
+
+```text
+TOP -> [Entregar] -> [Resolver] -> [Leer] -> NULL
+```
+
+Ver `src/16_pila.c`.
+
+#### Cola
+
+Una cola necesita conocer sus dos extremos. `front` señala el próximo nodo que
+sale y `rear` señala dónde entra el próximo dato. Al quitar el último nodo, es
+fundamental dejar ambos punteros en `NULL`.
+
+```text
+FRONT -> [Leer] -> [Resolver] -> [Entregar] -> NULL <- REAR
+```
+
+Ver `src/17_cola.c`.
+
+#### Lista circular
+
+En una lista circular no existe un enlace final con `NULL`: el último nodo
+apunta otra vez a `head`. Por eso el recorrido debe detenerse al volver al
+inicio, no al encontrar `NULL`.
+
+```text
+HEAD -> [Ana] -> [Bruno] -> [Carla]
+  ^                               |
+  +-------------------------------+
+```
+
+Antes de liberar sus nodos, se debe romper el círculo y convertirla
+temporalmente en una lista simple. Ver `src/18_lista_circular.c`.
+
+## Detalle de los ejemplos
+
+### Ejemplo 01: el enlace entre nodos
 
 Trabajaremos primero el archivo `src/01_nodo_y_enlace.c`. Antes de continuar,
 deberías poder explicar qué representa cada flecha en este esquema:
@@ -128,7 +349,7 @@ head
 
 Un nodo no guarda al siguiente nodo completo: guarda su **dirección de memoria**.
 
-### `DATA` y `NODO`: responsabilidades separadas
+#### `DATA` y `NODO`: responsabilidades separadas
 
 Usaremos dos estructuras desde el inicio:
 
@@ -150,13 +371,13 @@ aplicación. Más adelante podremos reemplazar `DATA` por `Alumno`, `Producto` o
 todavía más genérica, pero requiere definir quién copia y libera cada dato; la
 veremos luego de dominar esta versión segura y clara.
 
-## Variación para practicar
+#### Variación para practicar
 
 Modificá el primer ejemplo para que haya tres nodos con los valores `5`, `8` y
 `13`. En vez de imprimir cada nodo por separado, recorré la lista desde `head`
 con un `while` e imprimí un valor por línea. No olvides liberar los tres nodos.
 
-## Segundo ejemplo: insertar e imprimir
+### Ejemplo 02: insertar e imprimir
 
 El archivo `src/02_insertar_e_imprimir.c` lleva el ejemplo anterior a
 funciones reutilizables:
@@ -183,7 +404,7 @@ make 02_insertar_e_imprimir
 ./02_insertar_e_imprimir
 ```
 
-## Tercer ejemplo: insertar al inicio
+### Ejemplo 03: insertar al inicio
 
 El archivo `src/03_insertar_inicio.c` separa la creación de un nodo de su
 inserción en la lista:
@@ -208,7 +429,7 @@ make 03_insertar_inicio
 ./03_insertar_inicio
 ```
 
-## Cuarto ejemplo: buscar por identificador
+### Ejemplo 04: buscar por identificador
 
 El archivo `src/04_buscar_por_id.c` incorpora una operación de consulta:
 
@@ -230,7 +451,7 @@ make 04_buscar_por_id
 ./04_buscar_por_id
 ```
 
-## Quinto ejemplo: contar nodos
+### Ejemplo 05: contar nodos
 
 El archivo `src/05_contar_nodos.c` agrega una consulta que devuelve la cantidad
 de nodos de la lista:
@@ -250,7 +471,7 @@ make 05_contar_nodos
 ./05_contar_nodos
 ```
 
-## Sexto ejemplo: eliminar el primer nodo
+### Ejemplo 06: eliminar el primer nodo
 
 El archivo `src/06_eliminar_primero.c` presenta la primera operación que quita
 un nodo de la lista:
@@ -279,7 +500,7 @@ make 06_eliminar_primero
 ./06_eliminar_primero
 ```
 
-## Séptimo ejemplo: eliminar por identificador
+### Ejemplo 07: eliminar por identificador
 
 El archivo `src/07_eliminar_por_id.c` elimina un nodo indicado por su `id`:
 
@@ -309,7 +530,7 @@ make 07_eliminar_por_id
 ./07_eliminar_por_id
 ```
 
-## Octavo ejemplo: insertar ordenado por ID
+### Ejemplo 08: insertar ordenado por ID
 
 El archivo `src/08_insertar_ordenado.c` mantiene la lista ordenada de menor a
 mayor identificador, aunque los datos se carguen en otro orden. La función es:
@@ -341,7 +562,7 @@ make 08_insertar_ordenado
 ./08_insertar_ordenado
 ```
 
-## Noveno ejemplo: invertir la lista
+### Ejemplo 09: invertir la lista
 
 El archivo `src/09_invertir_lista.c` invierte el orden de una lista sin crear
 ni liberar nodos durante la operación:
@@ -375,7 +596,7 @@ make 09_invertir_lista
 ./09_invertir_lista
 ```
 
-## Décimo ejemplo: insertar después de un ID
+### Ejemplo 10: insertar después de un ID
 
 El archivo `src/10_insertar_despues_de_id.c` combina búsqueda e inserción:
 
@@ -402,7 +623,7 @@ make 10_insertar_despues_de_id
 ./10_insertar_despues_de_id
 ```
 
-## Undécimo ejemplo: insertar en una posición
+### Ejemplo 11: insertar en una posición
 
 El archivo `src/11_insertar_en_posicion.c` agrega una inserción por índice:
 
@@ -430,7 +651,7 @@ make 11_insertar_en_posicion
 ./11_insertar_en_posicion
 ```
 
-## Duodécimo ejemplo: máximo por ID
+### Ejemplo 12: máximo por ID
 
 El archivo `src/12_maximo_por_id.c` encuentra el nodo cuyo identificador es
 mayor:
@@ -458,7 +679,7 @@ make 12_maximo_por_id
 ./12_maximo_por_id
 ```
 
-## Decimotercer ejemplo: sumar notas
+### Ejemplo 13: sumar notas
 
 El archivo `src/13_sumar_notas.c` cambia `DATA` para representar un alumno:
 
@@ -487,7 +708,7 @@ make 13_sumar_notas
 ./13_sumar_notas
 ```
 
-## Decimocuarto ejemplo: filtrar alumnos aprobados
+### Ejemplo 14: filtrar alumnos aprobados
 
 El archivo `src/14_mostrar_aprobados.c` recorre una lista de alumnos y muestra
 solamente los nodos que cumplen una condición:
@@ -515,7 +736,7 @@ make 14_mostrar_aprobados
 ./14_mostrar_aprobados
 ```
 
-## Decimoquinto ejemplo: gestión de alumnos
+### Ejemplo 15: gestión de alumnos
 
 El archivo `src/15_gestion_alumnos.c` integra las operaciones aprendidas en
 una lista de alumnos. Su programa principal demuestra:
@@ -545,7 +766,7 @@ make 15_gestion_alumnos
 ./15_gestion_alumnos
 ```
 
-## Decimosexto ejemplo: pila
+### Ejemplo 16: pila
 
 El archivo `src/16_pila.c` implementa una pila mediante una lista simple. El
 puntero `top` representa el nodo que está arriba de la pila.
@@ -570,7 +791,7 @@ make 16_pila
 ./16_pila
 ```
 
-## Decimoséptimo ejemplo: cola
+### Ejemplo 17: cola
 
 El archivo `src/17_cola.c` implementa una cola mediante una lista simple. La
 cola conserva dos punteros:
@@ -596,7 +817,7 @@ make 17_cola
 ./17_cola
 ```
 
-## Decimoctavo ejemplo: lista circular
+### Ejemplo 18: lista circular
 
 El archivo `src/18_lista_circular.c` usa el mismo tipo de nodo de una lista
 simple, pero cambia una regla esencial: el último nodo no apunta a `NULL`, sino
@@ -630,8 +851,8 @@ make 18_lista_circular
 
 ## Proyecto integrador: gestión persistente de alumnos
 
-El directorio `src/19_gestion_alumnos/` conserva los ejemplos anteriores sin
-modificarlos y contiene un programa modular e interactivo:
+El proyecto integrador se encuentra en `src/19_gestion_alumnos/` y contiene un
+programa modular e interactivo:
 
 ```text
 19_gestion_alumnos/
@@ -725,6 +946,41 @@ La solución debería:
 2. Implementar el recorrido en `lista_alumnos.c` sin crear ni liberar nodos.
 3. Incorporar una nueva opción en el menú de `main.c`.
 4. Probar una lista con alumnos aprobados, desaprobados y una lista vacía.
+
+### Desafíos opcionales de ampliación
+
+Estos ejercicios reutilizan las operaciones de la guía y sirven para practicar
+antes de pasar a otra estructura de datos.
+
+1. **Eliminar IDs repetidos**
+
+   Partiendo de una lista que puede tener IDs duplicados, conservá la primera
+   aparición de cada ID y eliminá las demás. Cada nodo eliminado debe
+   desenlazarse y liberarse con `free`.
+
+2. **Copiar una lista**
+
+   Implementá una función que reciba una lista original y cree una segunda
+   lista con los mismos `DATA`. La copia debe tener nodos propios: al modificar
+   o liberar una lista, la otra debe continuar siendo válida.
+
+3. **Concatenar dos listas**
+
+   Uní la lista B al final de la lista A. Definí claramente qué sucede con B:
+   una solución segura puede transferir sus nodos y dejar su `head` en `NULL`.
+   No se deben copiar punteros que hagan que ambas listas compartan nodos sin
+   haberlo previsto.
+
+4. **Separar una lista según una condición**
+
+   A partir de una lista de alumnos, construí dos listas: aprobados y
+   desaprobados. Podés crear nodos nuevos para cada resultado o mover los nodos
+   existentes, pero debés documentar cuál de las dos estrategias elegiste y
+   liberar toda la memoria al finalizar.
+
+Para cualquiera de estos desafíos, probá como mínimo una lista vacía, una lista
+de un solo nodo y una lista de varios nodos. En Linux, verificá el resultado
+con Valgrind.
 
 ### Criterio de cierre
 
